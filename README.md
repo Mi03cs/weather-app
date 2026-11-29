@@ -17,6 +17,7 @@ A small Windows desktop weather app built with Python and CustomTkinter. Search 
 [![Source](https://img.shields.io/badge/Open-main.py-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)](https://github.com/Mi03cs/weather-app/blob/main/main.py)
 [![Weather Service](https://img.shields.io/badge/Open-weather__service.py-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)](https://github.com/Mi03cs/weather-app/blob/main/weather_service.py)
 [![Storage](https://img.shields.io/badge/Open-storage.py-0f172a?style=for-the-badge&logo=python&logoColor=38bdf8)](https://github.com/Mi03cs/weather-app/blob/main/storage.py)
+[![Assets](https://img.shields.io/badge/Open-assets%2F-0f172a?style=for-the-badge&logo=files&logoColor=38bdf8)](https://github.com/Mi03cs/weather-app/tree/main/assets)
 
 </div>
 
