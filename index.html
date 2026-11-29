@@ -374,7 +374,8 @@
   .md ul, .md ol { margin: 0 0 12px; padding-left: 22px; color: var(--muted); }
   .md li { margin: 4px 0; }
   .md hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
-  .md img { border-radius: 12px; margin: 10px 0; }
+  .md img { display: inline-block; vertical-align: middle; border-radius: 8px; margin: 4px 3px; }
+  .md div[align="center"] > img:only-child { display: block; margin: 12px auto; }
   .md a { color: var(--accent); }
   .md code {
     font-family: var(--mono); font-size: 12.5px; background: var(--card-2);
@@ -1117,6 +1118,7 @@
     markActive(path);
     loading();
     barActions.innerHTML = "";
+    try { history.replaceState(null, "", "#file=" + encodeURI(path)); } catch (e) { /* file:// or blocked */ }
 
     if (/\.pdf$/i.test(path)) {
       renderPdf(path);
@@ -1266,7 +1268,10 @@
   });
 
   loadTree();
-  openFile("README.md");
+  const deepLink = location.hash.startsWith("#file=")
+    ? decodeURIComponent(location.hash.slice(6))
+    : "README.md";
+  openFile(deepLink);
 })();
 </script>
 </body>
