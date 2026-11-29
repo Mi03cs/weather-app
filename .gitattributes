@@ -1,0 +1,14 @@
+# Keep text files normalised so the repo behaves the same on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Binaries
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+# The GitHub Pages site is documentation, not application source.
+index.html linguist-documentation
+assets/** linguist-vendored
