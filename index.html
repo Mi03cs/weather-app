@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skyline Weather — Desktop weather app for Windows</title>
+<meta name="description" content="Skyline Weather is a small Python desktop app built with CustomTkinter. Search a city, read the current conditions, see a 5-day forecast and switch between °C and °F." />
+<meta property="og:title" content="Skyline Weather — weather-app" />
+<meta property="og:description" content="Live conditions, a 5-day forecast and a one-click °C / °F switch. Built with Python and CustomTkinter." />
+<meta property="og:image" content="./assets/banner.png" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ============ tokens ============ */
+  :root {
+    --bg: #0b1120;
+    --bg-soft: #0f172a;
+    --card: #1e293b;
+    --card-2: #243449;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0ea5e9;
+    --accent-soft: rgba(56, 189, 248, .12);
+    --code-bg: #0d1526;
+    --gutter: #64748b;
+    --shadow: 0 30px 70px -40px rgba(2, 8, 20, .95);
+    --radius: 18px;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #f4f8fc;
+    --bg-soft: #ffffff;
+    --card: #ffffff;
+    --card-2: #eef4fa;
+    --border: #d9e3ef;
+    --text: #0f172a;
+    --muted: #5b6b80;
+    --accent: #0284c7;
+    --accent-2: #0369a1;
+    --accent-soft: rgba(2, 132, 199, .10);
+    --code-bg: #f8fafc;
+    --gutter: #9aa8ba;
+    --shadow: 0 22px 50px -32px rgba(15, 23, 42, .45);
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(760px 460px at 82% -8%, var(--accent-soft), transparent 70%),
+      radial-gradient(620px 420px at -10% 22%, rgba(14, 165, 233, .10), transparent 70%),
+      radial-gradient(700px 500px at 50% 108%, rgba(56, 189, 248, .07), transparent 70%);
+    pointer-events: none;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; display: block; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+
+  /* ============ nav ============ */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner { display: flex; align-items: center; gap: 14px; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: grid; place-items: center; font-size: 17px;
+    background: linear-gradient(150deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 20px -10px var(--accent);
+  }
+  .brand small { display: block; font-weight: 500; font-size: 10.5px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; line-height: 1; }
+  .nav-links { display: flex; gap: 4px; margin-left: auto; }
+  .nav-links a {
+    color: var(--muted); font-size: 14px; font-weight: 500;
+    padding: 8px 12px; border-radius: 9px;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--card-2); text-decoration: none; }
+  .icon-btn {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    cursor: pointer; font-size: 16px; transition: .18s;
+  }
+  .icon-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+  /* ============ buttons ============ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 18px; border-radius: 11px; font-weight: 600; font-size: 14px;
+    border: 1px solid transparent; cursor: pointer; transition: .18s;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #04121f; box-shadow: 0 12px 26px -14px var(--accent); }
+  .btn-primary:hover { background: var(--accent-2); }
+  .btn-ghost { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 9px; }
+
+  /* ============ hero ============ */
+  .hero { padding: 46px 0 14px; }
+  .banner-shell {
+    position: relative; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    background: var(--card);
+  }
+  .banner-shell img { width: 100%; height: auto; }
+  .hero-copy { text-align: center; padding: 30px 0 6px; }
+  .hero-copy h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -.03em; }
+  .hero-copy p { margin: 0 auto 22px; max-width: 640px; color: var(--muted); font-size: 16px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+  .pill {
+    font-size: 12px; font-weight: 600; letter-spacing: .02em;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted); background: var(--card);
+  }
+  .pill.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); }
+
+  /* ============ sections ============ */
+  section { padding: 52px 0; }
+  .sec-head { margin-bottom: 24px; }
+  .eyebrow {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+  .sec-head h2 { font-size: clamp(22px, 3vw, 30px); margin: 0 0 8px; letter-spacing: -.025em; }
+  .sec-head p { margin: 0; color: var(--muted); max-width: 660px; font-size: 15px; }
+
+  /* ============ console demo ============ */
+  .console-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 20px; align-items: start; }
+  .mock {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 22px; padding: 20px; box-shadow: var(--shadow);
+  }
+  .mock-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: .16s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .mock-top .spacer { margin-left: auto; }
+  .seg { display: inline-flex; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 12.5px;
+    padding: 5px 12px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #04121f; }
+  .sample-tag {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); border: 1px dashed var(--border); padding: 4px 9px; border-radius: 999px;
+  }
+  .mock-hero { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+  .mock-hero .where { min-width: 0; }
+  .mock-city { font-size: 24px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+  .mock-country { color: var(--muted); font-size: 12.5px; margin: 2px 0 8px; }
+  .cond {
+    display: inline-block; background: var(--accent-soft); color: var(--accent);
+    border-radius: 9px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+  }
+  .feels { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .mock-temp { display: flex; align-items: center; gap: 6px; }
+  .mock-temp .icon { font-size: 44px; line-height: 1; filter: drop-shadow(0 6px 14px rgba(56,189,248,.25)); }
+  .mock-temp .value { font-size: clamp(46px, 7vw, 62px); font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+  .mock-meta { color: var(--muted); font-size: 11.5px; margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .metric {
+    display: flex; gap: 10px; align-items: center;
+    background: var(--card-2); border-radius: 13px; padding: 10px 12px; border: 1px solid transparent;
+  }
+  .metric .mi { font-size: 17px; }
+  .metric .ml { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .metric .mv { font-size: 13.5px; font-weight: 700; }
+  .forecast { margin-top: 16px; }
+  .forecast-title { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .forecast-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .fcard {
+    background: var(--card-2); border-radius: 12px; padding: 9px 4px 10px; text-align: center;
+    border: 1px solid transparent; transition: .18s;
+  }
+  .fcard:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .fcard .d { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .fcard .i { font-size: 19px; margin: 3px 0 2px; }
+  .fcard .t { font-size: 11.5px; font-weight: 700; }
+  .fcard .t span { color: var(--muted); font-weight: 500; }
+
+  .side-notes { display: grid; gap: 12px; }
+  .note {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+  }
+  .note h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .note p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .note ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+  .note li { margin-bottom: 5px; }
+  .note li b { color: var(--text); font-weight: 600; }
+  .stack { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tech {
+    font-family: var(--mono); font-size: 11.5px; padding: 5px 10px; border-radius: 8px;
+    background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+  }
+
+  /* ============ roadmap ============ */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .step {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px; position: relative; overflow: hidden;
+  }
+  .step::after {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: .6;
+  }
+  .step .num {
+    display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 13px; margin-bottom: 10px;
+  }
+  .step h3 { margin: 0 0 4px; font-size: 16px; }
+  .step .file { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .step p { margin: 8px 0 12px; color: var(--muted); font-size: 13.5px; }
+  .step .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--card-2); color: var(--muted); }
+
+  details.panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 0; margin-top: 14px; overflow: hidden;
+  }
+  details.panel > summary {
+    cursor: pointer; padding: 15px 20px; font-weight: 600; font-size: 14.5px;
+    display: flex; align-items: center; gap: 10px; list-style: none;
+  }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary::after {
+    content: "＋"; margin-left: auto; color: var(--muted); font-weight: 400; font-size: 16px;
+  }
+  details.panel[open] > summary::after { content: "－"; }
+  details.panel > summary:hover { background: var(--card-2); }
+  details.panel .body { padding: 0 20px 18px; color: var(--muted); font-size: 13.5px; }
+  details.panel .body p { margin: 0 0 10px; }
+  details.panel .body code { font-family: var(--mono); font-size: 12.5px; background: var(--card-2); padding: 2px 6px; border-radius: 5px; color: var(--accent); }
+  .flow {
+    font-family: var(--mono); font-size: 12px; line-height: 1.75; color: var(--muted);
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; overflow-x: auto; margin: 0; white-space: pre;
+  }
+  .flow b { color: var(--accent); font-weight: 500; }
+
+  /* ============ explorer ============ */
+  .explorer {
+    display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .tree-pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); padding-right: 12px; }
+  .tree-search { position: relative; margin-bottom: 10px; }
+  .tree-search input {
+    width: 100%; padding: 9px 12px 9px 32px; border-radius: 10px;
+    background: var(--bg-soft); border: 1px solid var(--border); color: var(--text);
+    font-size: 13px; font-family: inherit;
+  }
+  .tree-search input::placeholder { color: var(--muted); }
+  .tree-search .mag { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; opacity: .6; }
+  .tree-scroll { overflow: auto; max-height: 620px; padding-right: 4px; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { padding-left: 12px; margin-left: 6px; border-left: 1px dashed var(--border); }
+  .tree li { margin: 1px 0; }
+  .tree summary, .tree .file-btn {
+    display: flex; align-items: center; gap: 7px; width: 100%;
+    padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 12.8px;
+    border: 0; background: transparent; text-align: left; color: var(--text);
+    font-family: inherit; line-height: 1.35; transition: background .14s;
+  }
+  .tree summary { list-style: none; font-weight: 600; }
+  .tree summary::-webkit-details-marker { display: none; }
+  .tree summary::before { content: "▸"; color: var(--muted); font-size: 10px; transition: transform .16s; }
+  .tree details[open] > summary::before { transform: rotate(90deg); }
+  .tree summary:hover, .tree .file-btn:hover { background: var(--card-2); }
+  .tree .file-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tree .ficon { font-size: 13px; width: 16px; text-align: center; flex: none; }
+  .tree .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree .hidden { display: none !important; }
+  .tree-empty { color: var(--muted); font-size: 12.5px; padding: 10px 8px; }
+  .tree-home {
+    display: flex; align-items: center; gap: 7px; width: 100%; padding: 7px 8px; margin-bottom: 6px;
+    border: 1px dashed var(--border); border-radius: 9px; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .tree-home:hover, .tree-home.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  .viewer { display: flex; flex-direction: column; min-width: 0; }
+  .viewer-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 4px 4px 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .crumbs { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 0; }
+  .crumbs .sep { opacity: .45; }
+  .crumbs .last { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  .viewer-body { min-height: 480px; display: flex; flex-direction: column; }
+
+  .code-wrap {
+    display: flex; background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; max-height: 620px;
+  }
+  .gutter {
+    margin: 0; padding: 14px 10px 14px 14px; text-align: right; color: var(--gutter);
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.75; user-select: none;
+    border-right: 1px solid var(--border); background: color-mix(in srgb, var(--code-bg) 70%, var(--card));
+    flex: none; overflow: hidden;
+  }
+  pre.code {
+    margin: 0; padding: 14px 16px; overflow: auto; flex: 1; min-width: 0;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.75;
+    tab-size: 4;
+  }
+  pre.code code { font-family: inherit; white-space: pre; background: none; padding: 0; }
+  .hljs { background: transparent !important; color: var(--text); padding: 0; }
+  /* token colours, both themes */
+  .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-link { color: #c084fc; }
+  .hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute { color: #7dd3a0; }
+  .hljs-number, .hljs-symbol, .hljs-bullet, .hljs-meta { color: #fbbf24; }
+  .hljs-comment, .hljs-quote { color: #64748b; font-style: italic; }
+  .hljs-title, .hljs-title.function_, .hljs-name { color: #38bdf8; }
+  .hljs-attr, .hljs-variable, .hljs-template-variable, .hljs-params { color: #f0abfc; }
+  .hljs-built_in, .hljs-type, .hljs-class .hljs-title { color: #67e8f9; }
+  .hljs-deletion { color: #fb7185; }
+  [data-theme="light"] .hljs-keyword, [data-theme="light"] .hljs-selector-tag, [data-theme="light"] .hljs-literal { color: #7c3aed; }
+  [data-theme="light"] .hljs-string, [data-theme="light"] .hljs-regexp, [data-theme="light"] .hljs-attribute { color: #15803d; }
+  [data-theme="light"] .hljs-number, [data-theme="light"] .hljs-symbol, [data-theme="light"] .hljs-meta { color: #b45309; }
+  [data-theme="light"] .hljs-title, [data-theme="light"] .hljs-title.function_, [data-theme="light"] .hljs-name { color: #0369a1; }
+  [data-theme="light"] .hljs-attr, [data-theme="light"] .hljs-variable, [data-theme="light"] .hljs-params { color: #a21caf; }
+  [data-theme="light"] .hljs-built_in, [data-theme="light"] .hljs-type { color: #0e7490; }
+  [data-theme="light"] .hljs-comment, [data-theme="light"] .hljs-quote { color: #94a3b8; }
+
+  /* rendered markdown */
+  .md { font-size: 14.5px; color: var(--text); overflow-wrap: anywhere; }
+  .md > *:first-child { margin-top: 0; }
+  .md h1, .md h2, .md h3, .md h4 { line-height: 1.25; letter-spacing: -.02em; margin: 26px 0 10px; }
+  .md h1 { font-size: 26px; }
+  .md h2 { font-size: 21px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+  .md h3 { font-size: 17px; }
+  .md p { margin: 0 0 12px; color: var(--muted); }
+  .md strong { color: var(--text); }
+  .md ul, .md ol { margin: 0 0 12px; padding-left: 22px; color: var(--muted); }
+  .md li { margin: 4px 0; }
+  .md hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
+  .md img { border-radius: 12px; margin: 10px 0; }
+  .md a { color: var(--accent); }
+  .md code {
+    font-family: var(--mono); font-size: 12.5px; background: var(--card-2);
+    padding: 2px 6px; border-radius: 5px; color: var(--accent);
+  }
+  .md pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; overflow: auto; margin: 0 0 14px;
+  }
+  .md pre code { background: none; padding: 0; color: var(--text); font-size: 12.5px; line-height: 1.7; display: block; }
+  .md table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 13px; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  .md th { background: var(--card-2); color: var(--text); font-size: 12px; }
+  .md td { color: var(--muted); }
+  .md blockquote { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; }
+  .md blockquote p { margin: 0; }
+  .md details { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; margin: 0 0 10px; }
+  .md summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--text); font-size: 13.5px; }
+  .md details[open] { padding-bottom: 12px; }
+  .md details > p:first-of-type { margin-top: 0; }
+
+  /* pdf / image / states */
+  .filecard {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    text-align: center; padding: 54px 22px; border: 1px dashed var(--border);
+    border-radius: 16px; background: var(--card-2);
+  }
+  .filecard .big { font-size: 46px; line-height: 1; }
+  .filecard h3 { margin: 6px 0 0; font-size: 16px; }
+  .filecard p { margin: 0 0 12px; color: var(--muted); font-size: 13px; max-width: 380px; }
+  .filecard .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .imgview { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--card-2); }
+  .imgview img { width: 100%; height: auto; }
+  .imgview .cap { padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+  .skeleton { padding: 8px 0; }
+  .skeleton .line {
+    height: 12px; border-radius: 6px; margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--card-2) 25%, var(--border) 50%, var(--card-2) 75%);
+    background-size: 200% 100%; animation: shimmer 1.3s infinite linear;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .notice {
+    display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--muted);
+    background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 10px; padding: 9px 12px; margin-bottom: 10px;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: var(--card); color: var(--text); border: 1px solid var(--accent);
+    padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: .22s; z-index: 90; box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ============ footer ============ */
+  footer { border-top: 1px solid var(--border); margin-top: 26px; padding: 30px 0 42px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .foot .links { display: flex; gap: 16px; flex-wrap: wrap; }
+  .foot a { color: var(--muted); }
+  .foot a:hover { color: var(--accent); }
+
+  /* ============ responsive ============ */
+  @media (max-width: 980px) {
+    .console-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .explorer { grid-template-columns: 1fr; padding: 12px; }
+    .tree-pane { border-right: 0; border-bottom: 1px solid var(--border); padding: 0 0 12px; margin-bottom: 12px; }
+    .tree-scroll { max-height: 260px; }
+    .viewer-body { min-height: 360px; }
+  }
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .hero { padding-top: 26px; }
+    section { padding: 40px 0; }
+    .banner-shell { border-radius: 16px; }
+    .metrics { grid-template-columns: 1fr; }
+    .forecast-row { gap: 4px; }
+    .fcard .d { font-size: 8.5px; }
+    .fcard .t { font-size: 10.5px; }
+    .gutter { display: none; }
+    .viewer-bar { gap: 6px; }
+    .bar-actions .btn span.lbl { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">🌤️</span>
+      <span>Skyline Weather<small>weather-app</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#console">Demo</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#explorer">Explorer</a>
+      <a href="https://github.com/Mi03cs/weather-app" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <a class="icon-btn" href="https://github.com/Mi03cs/weather-app" target="_blank" rel="noopener" aria-label="Open the repository on GitHub" title="GitHub">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A7.995 7.995 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    </a>
+    <button class="icon-btn" id="themeToggle" aria-label="Switch colour theme" title="Switch theme">☀️</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="banner-shell">
+        <img src="./assets/banner.png" alt="Skyline Weather — desktop weather app banner" width="1280" height="640" />
+      </div>
+      <div class="hero-copy">
+        <h1>Weather on your desktop, not in a browser tab.</h1>
+        <p>Search a city, read the current conditions, scan the next five days, and flip between °C and °F. Three Python files, one window, no build step.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#explorer">🔎 Browse the code</a>
+          <a class="btn btn-ghost" href="https://github.com/Mi03cs/weather-app" target="_blank" rel="noopener">★ GitHub Repo</a>
+          <a class="btn btn-ghost" href="https://github.com/Mi03cs/weather-app/releases" target="_blank" rel="noopener">⤓ Releases</a>
+        </div>
+        <div class="pills">
+          <span class="pill on">Python 3.10+</span>
+          <span class="pill">CustomTkinter</span>
+          <span class="pill">OpenWeatherMap</span>
+          <span class="pill">Windows desktop</span>
+          <span class="pill">No build step</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONSOLE DEMO ============ -->
+  <section id="console">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Try the interface</span>
+        <h2>The same card, running in your browser</h2>
+        <p>A static copy of the app's layout with sample readings. Switch city and unit — the numbers convert the same way the Python code does. No API key is used here.</p>
+      </div>
+
+      <div class="console-grid">
+        <div class="mock" aria-label="Weather interface preview with sample data">
+          <div class="mock-top">
+            <div class="chips" role="group" aria-label="Sample city">
+              <button class="chip" data-city="Karachi" aria-pressed="true">Karachi</button>
+              <button class="chip" data-city="Lahore" aria-pressed="false">Lahore</button>
+              <button class="chip" data-city="London" aria-pressed="false">London</button>
+            </div>
+            <span class="spacer"></span>
+            <div class="seg" role="group" aria-label="Temperature unit">
+              <button id="unitC" aria-pressed="true">°C</button>
+              <button id="unitF" aria-pressed="false">°F</button>
+            </div>
+          </div>
+
+          <div class="mock-hero">
+            <div class="where">
+              <h3 class="mock-city" id="mCity">Karachi</h3>
+              <div class="mock-country" id="mCountry">Pakistan · Sindh</div>
+              <div>
+                <span class="cond" id="mCond">Haze</span>
+                <span class="feels" id="mFeels">Feels like 36°</span>
+              </div>
+            </div>
+            <div class="mock-temp">
+              <span class="icon" id="mIcon" aria-hidden="true">🌫️</span>
+              <span class="value" id="mTemp">31°</span>
+            </div>
+          </div>
+
+          <div class="mock-meta">
+            <span id="mDate">—</span>
+            <span id="mClock">--:--</span>
+            <span class="sample-tag">Sample data</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric"><span class="mi">💧</span><span><span class="ml">Humidity</span><br /><span class="mv" id="mHum">62%</span></span></div>
+            <div class="metric"><span class="mi">💨</span><span><span class="ml">Wind</span><br /><span class="mv" id="mWind">4.2 m/s</span></span></div>
+            <div class="metric"><span class="mi">🧭</span><span><span class="ml">Pressure / Visibility</span><br /><span class="mv" id="mPress">1008 hPa · 6.5 km</span></span></div>
+            <div class="metric"><span class="mi">🌅</span><span><span class="ml">Sunrise / Sunset</span><br /><span class="mv" id="mSun">06:42 / 18:12</span></span></div>
+          </div>
+
+          <div class="forecast">
+            <div class="forecast-title">5-day forecast</div>
+            <div class="forecast-row" id="mForecast"></div>
+          </div>
+        </div>
+
+        <div class="side-notes">
+          <div class="note">
+            <h3>🧩 What is in this repository</h3>
+            <ul>
+              <li><b>main.py</b> — the window, the cards, the search box</li>
+              <li><b>weather_service.py</b> — API calls, caching, error text</li>
+              <li><b>storage.py</b> — remembers your last eight cities</li>
+            </ul>
+          </div>
+          <div class="note">
+            <h3>⚡ Small on purpose</h3>
+            <p>No framework, no database, no bundler. Clone it, add an API key, run <code>python main.py</code>. The whole thing fits in your head in one sitting.</p>
+          </div>
+          <div class="note">
+            <h3>🛠 Stack</h3>
+            <div class="stack">
+              <span class="tech">Python 3.10+</span>
+              <span class="tech">customtkinter</span>
+              <span class="tech">requests</span>
+              <span class="tech">python-dotenv</span>
+              <span class="tech">Pillow</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section id="roadmap">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Roadmap</span>
+        <h2>Read it in three passes</h2>
+        <p>The files are layers, not chapters. Start with the shortest one and work upwards — by the time you reach the UI, nothing in it will surprise you.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step">
+          <span class="num">01</span>
+          <h3>Storage</h3>
+          <div class="file">storage.py</div>
+          <p>A JSON file, two settings, atomic writes. No dependencies at all.</p>
+          <div class="tags"><span class="tag">json</span><span class="tag">pathlib</span><span class="tag">77 lines</span></div>
+        </article>
+        <article class="step">
+          <span class="num">02</span>
+          <h3>Weather service</h3>
+          <div class="file">weather_service.py</div>
+          <p>Talks to OpenWeatherMap, caches for ten minutes, turns HTTP codes into sentences.</p>
+          <div class="tags"><span class="tag">requests</span><span class="tag">dotenv</span><span class="tag">cache</span></div>
+        </article>
+        <article class="step">
+          <span class="num">03</span>
+          <h3>Interface</h3>
+          <div class="file">main.py</div>
+          <p>Widgets, threads and the one-second clock. Everything visual lives here.</p>
+          <div class="tags"><span class="tag">customtkinter</span><span class="tag">threading</span><span class="tag">684 lines</span></div>
+        </article>
+      </div>
+
+      <details class="panel" open>
+        <summary>📁 Project structure</summary>
+        <div class="body">
+          <pre class="flow">weather-app/
+├── main.py                 <b># window and widgets</b>
+├── weather_service.py      <b># API client and cache</b>
+├── storage.py              <b># JSON persistence</b>
+├── requirements.txt        <b># four dependencies</b>
+├── .env.example            <b># copy to .env</b>
+├── assets/
+│   ├── banner.png
+│   └── make_banner.py
+├── index.html              <b># this page</b>
+└── weather_data.json       <b># created at runtime</b></pre>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>🔁 What happens when you search a city</summary>
+        <div class="body">
+          <pre class="flow">type "Lahore" + Enter
+   │
+   ├─ <b>main._search_city()</b> → <b>_load_weather(city=...)</b>
+   │     shows the loading panel, disables buttons
+   │     starts a background thread
+   │
+   ├─ <b>weather_service.get_current()</b> / <b>get_forecast()</b>
+   │     cache hit  → return the saved dict
+   │     cache miss → GET api.openweathermap.org → parse → cache
+   │
+   └─ <b>main._apply_weather()</b>   back on the UI thread
+         writes labels · saves the city · hides the loader</pre>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary>⚙️ Values you might want to change</summary>
+        <div class="body">
+          <p><b>Default city</b> — <code>main.py</code>, <code>_load_initial_weather()</code> uses <code>"Karachi"</code> when there is no history.</p>
+          <p><b>Cache lifetime</b> — <code>WeatherService.__init__(cache_seconds=600)</code>.</p>
+          <p><b>Request timeout</b> — <code>timeout=12</code> inside <code>_get_json()</code>.</p>
+          <p><b>Recent list size</b> — capped at 8 in <code>storage.add_recent_search()</code>.</p>
+          <p><b>Window size</b> — <code>1000x650</code>, minimum <code>960x620</code>.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ EXPLORER ============ -->
+  <section id="explorer">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Repository explorer</span>
+        <h2>Every file, one click away</h2>
+        <p>This tree is pulled live from the GitHub API. Pick a file to read it here with line numbers, or jump to it on GitHub.</p>
+      </div>
+
+      <div class="explorer">
+        <aside class="tree-pane">
+          <div class="tree-search">
+            <span class="mag" aria-hidden="true">🔍</span>
+            <input id="treeSearch" type="search" placeholder="Filter files…" aria-label="Filter repository files" autocomplete="off" />
+          </div>
+          <div class="tree-scroll">
+            <button class="tree-home active" id="homeBtn">🏠 README.md <span style="margin-left:auto;opacity:.6">overview</span></button>
+            <div id="treeRoot" aria-live="polite">
+              <div class="skeleton" aria-hidden="true">
+                <div class="line" style="width:70%"></div>
+                <div class="line" style="width:88%"></div>
+                <div class="line" style="width:54%"></div>
+                <div class="line" style="width:76%"></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="viewer">
+          <div class="viewer-bar">
+            <div class="crumbs" id="crumbs"><span class="last">README.md</span></div>
+            <div class="bar-actions" id="barActions"></div>
+          </div>
+          <div class="viewer-body" id="viewerBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>Skyline Weather · built with Python and CustomTkinter</div>
+    <div class="links">
+      <a href="https://github.com/Mi03cs/weather-app" target="_blank" rel="noopener">Repository</a>
+      <a href="https://github.com/Mi03cs/weather-app/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/Mi03cs/weather-app/issues" target="_blank" rel="noopener">Issues</a>
+      <a href="https://openweathermap.org/api" target="_blank" rel="noopener">Weather data</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const USER = "Mi03cs";
+  const REPO = "weather-app";
+  const BRANCH = "main";
+  const RAW = `https://raw.githubusercontent.com/${USER}/${REPO}/${BRANCH}/`;
+  const BLOB = `https://github.com/${USER}/${REPO}/blob/${BRANCH}/`;
+  const API = `https://api.github.com/repos/${USER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+
+  /* ---------- theme ---------- */
+  const root = document.documentElement;
+  const themeBtn = document.getElementById("themeToggle");
+  const savedTheme = localStorage.getItem("sw-theme");
+  setTheme(savedTheme || "dark");
+  themeBtn.addEventListener("click", () => {
+    setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+  });
+  function setTheme(mode) {
+    root.dataset.theme = mode;
+    localStorage.setItem("sw-theme", mode);
+    const toLight = mode === "dark";
+    themeBtn.textContent = toLight ? "☀️" : "🌙";
+    themeBtn.setAttribute("aria-label", toLight ? "Switch to light theme" : "Switch to dark theme");
+    themeBtn.title = toLight ? "Switch to light theme" : "Switch to dark theme";
+  }
+
+  /* ---------- toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  /* ================= weather demo ================= */
+  const CITIES = {
+    Karachi: {
+      country: "Pakistan · Sindh",
+      temp: 31, feels: 36, humidity: 62, wind: 4.2, pressure: 1008, vis: 6.5,
+      sunrise: "06:42", sunset: "18:12", desc: "Haze", icon: "🌫️", offset: 5,
+      days: [
+        { min: 26, max: 32, icon: "☀️", d: "Sunny" },
+        { min: 27, max: 33, icon: "⛅", d: "Partly cloudy" },
+        { min: 25, max: 31, icon: "🌫️", d: "Haze" },
+        { min: 24, max: 30, icon: "☁️", d: "Cloudy" },
+        { min: 23, max: 29, icon: "🌦️", d: "Light rain" }
+      ]
+    },
+    Lahore: {
+      country: "Pakistan · Punjab",
+      temp: 27, feels: 29, humidity: 48, wind: 3.1, pressure: 1012, vis: 4.2,
+      sunrise: "06:55", sunset: "17:52", desc: "Smoke", icon: "🌫️", offset: 5,
+      days: [
+        { min: 19, max: 28, icon: "☀️", d: "Sunny" },
+        { min: 20, max: 29, icon: "☀️", d: "Clear" },
+        { min: 21, max: 30, icon: "⛅", d: "Partly cloudy" },
+        { min: 18, max: 27, icon: "🌫️", d: "Smoke" },
+        { min: 17, max: 26, icon: "🌧️", d: "Rain" }
+      ]
+    },
+    London: {
+      country: "United Kingdom · England",
+      temp: 11, feels: 9, humidity: 78, wind: 5.6, pressure: 1018, vis: 9.0,
+      sunrise: "07:41", sunset: "16:12", desc: "Light rain", icon: "🌦️", offset: 0,
+      days: [
+        { min: 7, max: 12, icon: "🌧️", d: "Rain" },
+        { min: 6, max: 11, icon: "☁️", d: "Overcast" },
+        { min: 5, max: 10, icon: "🌦️", d: "Showers" },
+        { min: 4, max: 9, icon: "⛅", d: "Bright spells" },
+        { min: 3, max: 8, icon: "🌫️", d: "Fog" }
+      ]
+    }
+  };
+
+  let currentCity = "Karachi";
+  let currentUnit = "metric";
+
+  const $ = (id) => document.getElementById(id);
+  const toF = (c) => Math.round(c * 9 / 5 + 32);
+  const temp = (c) => currentUnit === "metric" ? Math.round(c) + "°" : toF(c) + "°";
+  const wind = (ms) => currentUnit === "metric" ? ms.toFixed(1) + " m/s" : (ms * 2.23694).toFixed(1) + " mph";
+  const dist = (km) => currentUnit === "metric" ? km.toFixed(1) + " km" : (km / 1.60934).toFixed(1) + " mi";
+
+  function nextDays(n) {
+    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const out = [];
+    const now = new Date();
+    for (let i = 0; i < n; i++) out.push(names[(now.getDay() + i) % 7]);
+    return out;
+  }
+
+  function renderDemo(animate) {
+    const c = CITIES[currentCity];
+    $("mCity").textContent = currentCity;
+    $("mCountry").textContent = c.country;
+    $("mCond").textContent = c.desc;
+    $("mFeels").textContent = "Feels like " + temp(c.feels);
+    $("mIcon").textContent = c.icon;
+    $("mHum").textContent = c.humidity + "%";
+    $("mWind").textContent = wind(c.wind);
+    $("mPress").textContent = c.pressure + " hPa · " + dist(c.vis);
+    $("mSun").textContent = c.sunrise + " / " + c.sunset;
+
+    const valueEl = $("mTemp");
+    const target = currentUnit === "metric" ? c.temp : toF(c.temp);
+    if (animate) {
+      const from = parseInt(valueEl.textContent, 10) || target;
+      const start = performance.now();
+      const step = (t) => {
+        const p = Math.min(1, (t - start) / 380);
+        const eased = 1 - Math.pow(1 - p, 3);
+        valueEl.textContent = Math.round(from + (target - from) * eased) + "°";
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    } else {
+      valueEl.textContent = target + "°";
+    }
+
+    const labels = nextDays(5);
+    $("mForecast").innerHTML = c.days.map((d, i) => `
+      <div class="fcard" title="${d.d}">
+        <div class="d">${labels[i]}</div>
+        <div class="i" aria-hidden="true">${d.icon}</div>
+        <div class="t">${temp(d.max)} <span>${temp(d.min)}</span></div>
+      </div>`).join("");
+  }
+
+  function tickClock() {
+    const c = CITIES[currentCity];
+    const now = new Date(Date.now() + c.offset * 3600 * 1000);
+    const hh = String(now.getUTCHours()).padStart(2, "0");
+    const mm = String(now.getUTCMinutes()).padStart(2, "0");
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    $("mClock").textContent = hh + ":" + mm + " local";
+    $("mDate").textContent = days[now.getUTCDay()] + ", " + now.getUTCDate() + " " + months[now.getUTCMonth()];
+  }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+      chip.setAttribute("aria-pressed", "true");
+      currentCity = chip.dataset.city;
+      renderDemo(true);
+      tickClock();
+    });
+  });
+  $("unitC").addEventListener("click", () => setUnit("metric"));
+  $("unitF").addEventListener("click", () => setUnit("imperial"));
+  function setUnit(u) {
+    if (u === currentUnit) return;
+    currentUnit = u;
+    $("unitC").setAttribute("aria-pressed", String(u === "metric"));
+    $("unitF").setAttribute("aria-pressed", String(u === "imperial"));
+    renderDemo(true);
+  }
+  renderDemo(false);
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* ================= explorer ================= */
+  const FALLBACK = [
+    "README.md", "index.html", "main.py", "weather_service.py", "storage.py",
+    "requirements.txt", ".env.example", "assets/banner.png", "assets/make_banner.py"
+  ];
+
+  const ICONS = {
+    py: "🐍", md: "📘", html: "🌐", css: "🎨", js: "⚡", json: "🧾",
+    txt: "📄", png: "🖼️", jpg: "🖼️", jpeg: "🖼️", svg: "🖼️", gif: "🖼️",
+    pdf: "📕", yml: "⚙️", yaml: "⚙️", toml: "⚙️", cfg: "⚙️", ini: "⚙️",
+    sh: "⌨️", ps1: "⌨️", bat: "⌨️", ipynb: "📓", csv: "📊", lock: "🔒"
+  };
+  const LANGS = {
+    py: "python", js: "javascript", json: "json", html: "xml", css: "css",
+    md: "markdown", yml: "yaml", yaml: "yaml", sh: "bash", bash: "bash",
+    ps1: "powershell", toml: "ini", ini: "ini", sql: "sql", rs: "rust",
+    go: "go", java: "java", c: "c", cpp: "cpp", ts: "typescript", txt: "plaintext"
+  };
+  const IMAGE_RE = /\.(png|jpe?g|gif|svg|webp|bmp)$/i;
+  const TEXT_RE = /\.(py|md|txt|json|html?|css|js|ts|yml|yaml|toml|ini|cfg|sh|bash|ps1|bat|ipynb|csv|xml|sql|go|rs|java|c|cpp|h|env|example|gitignore)$/i;
+
+  const ext = (p) => {
+    const name = p.split("/").pop();
+    if (name.startsWith(".env")) return "env";
+    const parts = name.split(".");
+    return parts.length > 1 ? parts.pop().toLowerCase() : "";
+  };
+  const iconFor = (p, isDir) => isDir ? "📁" : (ICONS[ext(p)] || "📄");
+
+  let treeItems = [];
+  let currentPath = "README.md";
+  let currentRaw = "";
+  let mdMode = "rendered";
+  let usedFallback = false;
+
+  const treeRoot = $("treeRoot");
+  const viewerBody = $("viewerBody");
+  const crumbs = $("crumbs");
+  const barActions = $("barActions");
+
+  async function loadTree() {
+    let items = null;
+    try {
+      const res = await fetch(API, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      items = (data.tree || [])
+        .filter((n) => n.type === "blob" || n.type === "tree")
+        .map((n) => n.path)
+        .filter((p) => p !== ".gitignore" && p !== "assets" && !p.startsWith("assets/"));
+      if (!items.length) throw new Error("empty tree");
+    } catch (err) {
+      usedFallback = true;
+      items = FALLBACK.filter((p) => p !== ".gitignore" && !p.startsWith("assets/"));
+    }
+    treeItems = items.sort((a, b) => a.localeCompare(b));
+    buildTree(treeItems);
+    if (usedFallback) {
+      const note = document.createElement("div");
+      note.className = "notice";
+      note.innerHTML = "<span>ℹ️</span><span>GitHub's API is rate limited right now, so this tree is a built-in copy. Links still open the real files.</span>";
+      treeRoot.prepend(note);
+    }
+  }
+
+  function buildTree(paths) {
+    const rootNode = { dirs: new Map(), files: [] };
+    paths.forEach((p) => {
+      const parts = p.split("/");
+      let node = rootNode;
+      parts.forEach((part, i) => {
+        const isFile = i === parts.length - 1;
+        if (isFile) {
+          node.files.push({ name: part, path: p });
+        } else {
+          if (!node.dirs.has(part)) node.dirs.set(part, { dirs: new Map(), files: [] });
+          node = node.dirs.get(part);
+        }
+      });
+    });
+
+    const render = (node, depth) => {
+      const frag = document.createDocumentFragment();
+      const folders = [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+      folders.forEach(([name, child]) => {
+        const li = document.createElement("li");
+        const det = document.createElement("details");
+        det.open = depth === 0;
+        const sum = document.createElement("summary");
+        sum.innerHTML = `<span class="ficon">📁</span><span class="fname"></span>`;
+        sum.querySelector(".fname").textContent = name;
+        const ul = document.createElement("ul");
+        ul.appendChild(render(child, depth + 1));
+        det.appendChild(sum);
+        det.appendChild(ul);
+        li.appendChild(det);
+        li.dataset.folder = name.toLowerCase();
+        frag.appendChild(li);
+      });
+      node.files.sort((a, b) => a.name.localeCompare(b.name)).forEach((f) => {
+        const li = document.createElement("li");
+        li.dataset.file = f.path.toLowerCase();
+        const btn = document.createElement("button");
+        btn.className = "file-btn";
+        btn.dataset.path = f.path;
+        btn.innerHTML = `<span class="ficon">${iconFor(f.path, false)}</span><span class="fname"></span>`;
+        btn.querySelector(".fname").textContent = f.name;
+        btn.addEventListener("click", () => openFile(f.path));
+        li.appendChild(btn);
+        frag.appendChild(li);
+      });
+      return frag;
+    };
+
+    treeRoot.innerHTML = "";
+    const ul = document.createElement("ul");
+    ul.className = "tree";
+    ul.appendChild(render(rootNode, 0));
+    treeRoot.appendChild(ul);
+    markActive(currentPath);
+  }
+
+  /* instant filter */
+  $("treeSearch").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const files = treeRoot.querySelectorAll("li[data-file]");
+    let visible = 0;
+    files.forEach((li) => {
+      const match = !q || li.dataset.file.includes(q);
+      li.classList.toggle("hidden", !match);
+      if (match) visible++;
+    });
+    treeRoot.querySelectorAll("li[data-folder]").forEach((li) => {
+      const anyVisible = li.querySelector("li[data-file]:not(.hidden)");
+      li.classList.toggle("hidden", !anyVisible && !!q);
+      if (q && anyVisible) {
+        const det = li.querySelector("details");
+        if (det) det.open = true;
+      }
+    });
+    let empty = treeRoot.querySelector(".tree-empty");
+    if (!visible) {
+      if (!empty) {
+        empty = document.createElement("div");
+        empty.className = "tree-empty";
+        empty.textContent = "No file matches that filter.";
+        treeRoot.appendChild(empty);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+  });
+
+  function markActive(path) {
+    treeRoot.querySelectorAll(".file-btn").forEach((b) => b.classList.toggle("active", b.dataset.path === path));
+    $("homeBtn").classList.toggle("active", path === "README.md" && mdMode === "rendered");
+  }
+
+  function setCrumbs(path) {
+    const parts = path.split("/");
+    crumbs.innerHTML = "";
+    const repo = document.createElement("span");
+    repo.textContent = REPO;
+    crumbs.appendChild(repo);
+    parts.forEach((p) => {
+      const sep = document.createElement("span");
+      sep.className = "sep";
+      sep.textContent = "/";
+      crumbs.appendChild(sep);
+      const span = document.createElement("span");
+      span.textContent = p;
+      span.className = p === parts[parts.length - 1] ? "last" : "";
+      crumbs.appendChild(span);
+    });
+  }
+
+  function setActions(path, opts = {}) {
+    barActions.innerHTML = "";
+    const add = (label, icon, href, onClick, title) => {
+      const el = href ? document.createElement("a") : document.createElement("button");
+      el.className = "btn btn-ghost btn-sm";
+      if (href) {
+        el.href = href;
+        el.target = "_blank";
+        el.rel = "noopener";
+      }
+      el.innerHTML = `<span aria-hidden="true">${icon}</span><span class="lbl">${label}</span>`;
+      if (title) el.title = title;
+      if (onClick) el.addEventListener("click", onClick);
+      barActions.appendChild(el);
+    };
+    if (opts.sourceToggle) {
+      add(mdMode === "rendered" ? "Source" : "Rendered", mdMode === "rendered" ? "⌗" : "👁", null, () => {
+        mdMode = mdMode === "rendered" ? "source" : "rendered";
+        openFile(path, true);
+      }, "Toggle between the rendered page and the raw file");
+    }
+    if (opts.copy) add("Copy", "⧉", null, () => copyText(currentRaw), "Copy the file contents");
+    add("GitHub", "↗", BLOB + path, null, "Open this file on GitHub");
+    add("Raw", "⤓", RAW + path, null, "Download or open the raw file");
+  }
+
+  function loading() {
+    viewerBody.innerHTML = `<div class="skeleton" aria-label="Loading">
+      <div class="line" style="width:38%"></div><div class="line" style="width:92%"></div>
+      <div class="line" style="width:86%"></div><div class="line" style="width:64%"></div>
+      <div class="line" style="width:90%"></div><div class="line" style="width:48%"></div>
+    </div>`;
+  }
+
+  async function openFile(path, keepMode) {
+    currentPath = path;
+    if (!keepMode) mdMode = "rendered";
+    setCrumbs(path);
+    markActive(path);
+    loading();
+    barActions.innerHTML = "";
+
+    if (/\.pdf$/i.test(path)) {
+      renderPdf(path);
+      return;
+    }
+    if (IMAGE_RE.test(path)) {
+      viewerBody.innerHTML = `<div class="imgview"><img src="${RAW + path}" alt="${path}" loading="lazy" /><div class="cap">${path}</div></div>`;
+      setActions(path);
+      return;
+    }
+
+    try {
+      const res = await fetch(RAW + path, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      currentRaw = await res.text();
+    } catch (err) {
+      viewerBody.innerHTML = `<div class="filecard">
+        <div class="big">📡</div>
+        <h3>Could not load ${path}</h3>
+        <p>The file may be large, or the raw endpoint is blocked in this network.</p>
+        <div class="row"><a class="btn btn-ghost btn-sm" href="${BLOB + path}" target="_blank" rel="noopener">Open on GitHub</a></div>
+      </div>`;
+      return;
+    }
+
+    if (/\.md$/i.test(path) && mdMode === "rendered") {
+      renderMarkdown(currentRaw, path);
+      setActions(path, { sourceToggle: true });
+      return;
+    }
+    renderCode(currentRaw, path);
+    setActions(path, { copy: true, sourceToggle: /\.md$/i.test(path) });
+  }
+
+  function renderCode(text, path) {
+    const lines = text.replace(/\n$/, "").split("\n");
+    const lang = LANGS[ext(path)] || "plaintext";
+    const wrap = document.createElement("div");
+    wrap.className = "code-wrap";
+    const gutter = document.createElement("pre");
+    gutter.className = "gutter";
+    gutter.setAttribute("aria-hidden", "true");
+    gutter.textContent = lines.map((_, i) => i + 1).join("\n");
+    const pre = document.createElement("pre");
+    pre.className = "code";
+    const code = document.createElement("code");
+    code.className = "hljs";
+    if (window.hljs && lang !== "plaintext" && hljs.getLanguage(lang)) {
+      code.innerHTML = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
+    } else {
+      code.textContent = text;
+    }
+    pre.appendChild(code);
+    wrap.appendChild(gutter);
+    wrap.appendChild(pre);
+    viewerBody.innerHTML = "";
+    viewerBody.appendChild(wrap);
+  }
+
+  function renderMarkdown(text, path) {
+    let html;
+    try {
+      html = window.marked ? marked.parse(text, { gfm: true, breaks: false }) : "<pre>" + escapeHtml(text) + "</pre>";
+    } catch (e) {
+      html = "<pre>" + escapeHtml(text) + "</pre>";
+    }
+    const div = document.createElement("div");
+    div.className = "md";
+    div.innerHTML = html;
+
+    // Point relative links and images at GitHub instead of the Pages subfolder.
+    const baseDir = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+    div.querySelectorAll("img[src]").forEach((img) => {
+      const src = img.getAttribute("src");
+      if (!/^(https?:|data:)/i.test(src)) img.src = RAW + normalize(baseDir, src);
+      img.loading = "lazy";
+    });
+    div.querySelectorAll("a[href]").forEach((a) => {
+      const href = a.getAttribute("href");
+      if (/^(https?:|mailto:|#)/i.test(href)) {
+        if (/^https?:/i.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
+        return;
+      }
+      a.href = BLOB + normalize(baseDir, href.split("#")[0]);
+      a.target = "_blank";
+      a.rel = "noopener";
+    });
+    viewerBody.innerHTML = "";
+    viewerBody.appendChild(div);
+  }
+
+  function normalize(baseDir, rel) {
+    const clean = rel.replace(/^\.\//, "");
+    if (clean.startsWith("/")) return clean.slice(1);
+    const parts = (baseDir + clean).split("/");
+    const out = [];
+    parts.forEach((p) => {
+      if (p === "..") out.pop();
+      else if (p !== "." && p !== "") out.push(p);
+    });
+    return out.join("/");
+  }
+
+  function renderPdf(path) {
+    const name = path.split("/").pop();
+    viewerBody.innerHTML = `<div class="filecard">
+      <div class="big">📕</div>
+      <h3>${escapeHtml(name)}</h3>
+      <p>PDF document. Browsers may open it in their own viewer or download it — either way, the buttons below work.</p>
+      <div class="row">
+        <a class="btn btn-primary btn-sm" href="${RAW + path}" target="_blank" rel="noopener">Open PDF</a>
+        <a class="btn btn-ghost btn-sm" href="${BLOB + path}" target="_blank" rel="noopener">View on GitHub</a>
+        <a class="btn btn-ghost btn-sm" href="${RAW + path}" download>Download</a>
+      </div>
+    </div>`;
+    setActions(path);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copied to clipboard");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); toast("Copied to clipboard"); }
+      catch (err) { toast("Press Ctrl+C to copy"); }
+      ta.remove();
+    }
+  }
+
+  $("homeBtn").addEventListener("click", () => openFile("README.md"));
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const target = document.querySelector(a.getAttribute("href"));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  loadTree();
+  openFile("README.md");
+})();
+</script>
+</body>
+</html>
